@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronDown, ChevronUp, ExternalLink } from 'lucide-react';
+import { ChevronDown, ChevronUp, ExternalLink, Eye } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import Card from '../components/ui/Card';
 import Spinner from '../components/ui/Spinner';
 import ColdStartBanner from '../components/ui/ColdStartBanner';
@@ -169,6 +170,7 @@ function HistorialRecienteCard({ data, isLoading, error }) {
   }
   if (!data) return null;
 
+  const navigate = useNavigate();
   const ultimos = (data.registros ?? []).slice(0, 5);
 
   return (
@@ -194,7 +196,8 @@ function HistorialRecienteCard({ data, isLoading, error }) {
                 <th className="pb-2 pr-3 font-medium">Bloque</th>
                 <th className="pb-2 pr-3 font-medium">Estado</th>
                 <th className="pb-2 pr-3 font-medium">Cancha</th>
-                <th className="pb-2 font-medium">Usuario</th>
+                <th className="pb-2 pr-3 font-medium">Usuario</th>
+                <th className="pb-2 font-medium"></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-700/50">
@@ -225,7 +228,18 @@ function HistorialRecienteCard({ data, isLoading, error }) {
                       r.espacio ?? <span className="text-slate-500">—</span>
                     )}
                   </td>
-                  <td className="py-2">{r.usuario ?? <span className="text-slate-500">—</span>}</td>
+                  <td className="py-2 pr-3">{r.usuario ?? <span className="text-slate-500">—</span>}</td>
+                  <td className="py-2">
+                    {r.id && r.estado === 'CONFIRMADA' ? (
+                      <button
+                        onClick={() => navigate(`/reserva/${r.id}`)}
+                        title="Ver detalle"
+                        className="text-slate-400 transition-colors hover:text-white"
+                      >
+                        <Eye size={14} />
+                      </button>
+                    ) : null}
+                  </td>
                 </tr>
               ))}
             </tbody>

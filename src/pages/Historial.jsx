@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
-import { ExternalLink } from 'lucide-react';
+import { ExternalLink, Eye } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 import Card from '../components/ui/Card';
 import Spinner from '../components/ui/Spinner';
 import ColdStartBanner from '../components/ui/ColdStartBanner';
@@ -35,6 +36,7 @@ export default function Historial() {
   const [estadoFiltro, setEstadoFiltro] = useState('Todos');
   const [diaFiltro, setDiaFiltro] = useState('Todos');
 
+  const navigate = useNavigate();
   const { data, isLoading, error } = useHistorial(dias);
 
   const registros = useMemo(() => {
@@ -174,6 +176,8 @@ export default function Historial() {
                   <th className="p-4 font-medium">Usuario</th>
                   <th className="p-4 font-medium">Intento</th>
                   <th className="p-4 font-medium">Link</th>
+                  {/* Campo "id" disponible desde API v1.2.0 — requiere backend actualizado */}
+                  <th className="p-4 font-medium">Detalle</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-700/50">
@@ -212,6 +216,19 @@ export default function Historial() {
                         >
                           <ExternalLink size={16} />
                         </a>
+                      ) : (
+                        <span className="text-slate-600">—</span>
+                      )}
+                    </td>
+                    <td className="p-4">
+                      {r.id && r.estado === 'CONFIRMADA' ? (
+                        <button
+                          onClick={() => navigate(`/reserva/${r.id}`)}
+                          title="Ver detalle"
+                          className="text-slate-400 transition-colors hover:text-white"
+                        >
+                          <Eye size={16} />
+                        </button>
                       ) : (
                         <span className="text-slate-600">—</span>
                       )}

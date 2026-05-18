@@ -1,7 +1,7 @@
 # GHT API — Guía de Integración para Frontend
 
 **Sistema:** Gestión de Horas de Tenis (GHT)  
-**Versión:** 1.1.0  
+**Versión:** 1.2.0  
 **Última actualización:** 2026-05-17
 
 ---
@@ -12,13 +12,14 @@
 2. [Autenticación](#2-autenticación)
 3. [Formato de respuestas](#3-formato-de-respuestas)
 4. [Endpoints](#4-endpoints)
-   - [GET /health](#41-get-health)
-   - [GET /config](#42-get-config)
-   - [GET /disponibilidad](#43-get-disponibilidad)
-   - [GET /historial](#44-get-historial)
-   - [GET /proxima-reserva](#45-get-proxima-reserva)
-   - [POST /ejecutar](#46-post-ejecutar)
-   - [POST /retry](#47-post-retry)
+    - [GET /health](#41-get-health)
+    - [GET /config](#42-get-config)
+    - [GET /disponibilidad](#43-get-disponibilidad)
+    - [GET /historial](#44-get-historial)
+    - [GET /proxima-reserva](#45-get-proxima-reserva)
+    - [POST /ejecutar](#46-post-ejecutar)
+    - [POST /retry](#47-post-retry)
+    - [GET /reserva/{id}](#48-get-reservaid)
 5. [Modelos de datos](#5-modelos-de-datos)
 6. [Casos de uso del frontend](#6-casos-de-uso-del-frontend)
 7. [Manejo de errores](#7-manejo-de-errores)
@@ -561,6 +562,134 @@ X-Secret-Token: {token}
 
 ---
 
+### 4.8 GET /reserva/{id}
+
+Retorna el detalle completo de un registro de reserva específico por su ID de MongoDB.
+Útil para obtener todos los campos de una reserva, incluyendo el email enmascarado
+del usuario y el mensaje de error completo.
+
+**Request**
+```
+GET /reserva/683a1f4c2e8b1a0012345678
+```
+
+**Path params**
+
+| Parámetro | Tipo | Requerido | Descripción |
+|-----------|------|-----------|-------------|
+| `id` | string (ObjectId) | Sí | `_id` de MongoDB del registro en `historial_reservas` |
+
+**Response exitoso — 200 OK**
+
+```json
+{
+  "id": "683a1f4c2e8b1a0012345678",
+  "fechaEjecucion": "2026-05-13T00:00:45",
+  "fechaReserva": "2026-05-19",
+  "diaSemana": "martes",
+  "bloque": {
+    "horaInicio": "18:00",
+    "horaFin": "19:00"
+  },
+  "estado": "CONFIRMADA",
+  "espacioDeportivo": {
+    "nombre": "Laurita vicuna cancha 1",
+    "deporte": "Tenis"
+  },
+  "usuario": {
+    "nombre": "Willians",
+    "apellido": "Briones",
+    "email": "wbr***@gmail.com"
+  },
+  "reservaExternalId": "69eecf3264967d8207e46a56",
+  "urlReserva": "https://www.deportespuentealto.cl/reserva/69eecf3264967d8207e46a56",
+  "mensajeError": null,
+  "intento": 1
+}
+```
+
+**Campos de la respuesta**
+
+| Campo | Tipo | Nullable | Descripción |
+|-------|------|----------|-------------|
+| `id` | string | No | ID único del registro en MongoDB |
+| `fechaEjecucion` | string (datetime) | No | Cuándo corrió el job (hora Chile) |
+| `fechaReserva` | string (date) | No | Fecha de la cancha reservada |
+| `diaSemana` | string | No | Día de la semana en español |
+| `bloque.horaInicio` | string | No | Hora de inicio del bloque |
+| `bloque.horaFin` | string | No | Hora de fin del bloque |
+| `estado` | string | No | `CONFIRMADA`, `SIN_DISPONIBILIDAD` o `ERROR` |
+| `espacioDeportivo.nombre` | string | Sí | Nombre de la cancha (null si no aplicó) |
+| `espacioDeportivo.deporte` | string | Sí | Deporte de la cancha |
+| `usuario.nombre` | string | Sí | Nombre del usuario (null si no aplicó) |
+| `usuario.apellido` | string | Sí | Apellido del usuario |
+| `usuario.email` | string | Sí | Email enmascarado (`wbr***@gmail.com`) |
+| `reservaExternalId` | string | Sí | ID de la reserva en el sistema externo |
+| `urlReserva` | string | Sí | URL directa a la reserva |
+| `mensajeError` | string | Sí | Mensaje de error (solo cuando `estado=ERROR`) |
+| `intento` | number | No | `1`=job principal, `2`=retry |
+
+**Response — 400 (ID con formato inválido)**
+
+```json
+{
+  "error": "ID inválido",
+  "status": 400
+}
+```
+
+**Response — 404 (reserva no encontrada)**
+
+```json
+{
+  "error": "Reserva no encontrada",
+  "status": 404
+}
+```
+
+**Response — 500 (error interno)**
+
+```json
+{
+  "error": "Error interno del servidor",
+  "status": 500
+}
+```
+
+**Notas**
+- El `id` a usar se obtiene de los registros del endpoint `GET /historial` (campo `id` no expuesto
+  actualmente en `/historial` — usar la URL completa si está disponible, o construirla a partir
+  de los registros de MongoDB Atlas).
+- No requiere autenticación.
+
+**Ejemplo de código JavaScript**
+
+```javascript
+async function getReservaDetalle(id) {
+  const response = await fetch(`https://ght-booking.onrender.com/reserva/${id}`);
+
+  if (response.status === 404) {
+    throw new Error('Reserva no encontrada');
+  }
+  if (response.status === 400) {
+    throw new Error('ID de reserva inválido');
+  }
+  if (!response.ok) {
+    throw new Error(`Error del servidor: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+// Uso
+const detalle = await getReservaDetalle('683a1f4c2e8b1a0012345678');
+console.log(`Estado: ${detalle.estado}`);
+console.log(`Cancha: ${detalle.espacioDeportivo.nombre}`);
+console.log(`URL: ${detalle.urlReserva}`);
+```
+
+---
+
 ## 5. Modelos de datos
 
 ### Usuario
@@ -657,9 +786,9 @@ const [proxima, historial, config] = await Promise.all([
    > _"Bloques: 18:00–19:00, 19:00–20:00"_
 
 2. **Tabla de reservas recientes** — iterar `historial.registros` con íconos por estado:
-   - `CONFIRMADA` → ✅
-   - `SIN_DISPONIBILIDAD` → ⚠️
-   - `ERROR` → 🚨
+    - `CONFIRMADA` → ✅
+    - `SIN_DISPONIBILIDAD` → ⚠️
+    - `ERROR` → 🚨
 
 3. **Panel de configuración** — usar `config.usuarios`, `config.espacios`, `config.horarios`
    para mostrar quiénes están activos y en qué orden.
@@ -942,6 +1071,11 @@ requiere restringir orígenes, contactar al administrador del backend.
 ---
 
 ## 10. Changelog
+
+### v1.2.0
+- Nuevo: `GET /reserva/{id}` — detalle completo de una reserva por ID de MongoDB.
+- Cambio: `HistorialReserva` ahora incluye `id` (MongoDB `_id`) y `usuarioEmail` en el modelo interno.
+- Cambio: el campo `email` del usuario se persiste en `historial_reservas` al crear reservas.
 
 ### v1.1.0
 - Nuevo: `GET /config` — configuración activa desde MongoDB.

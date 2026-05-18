@@ -5,6 +5,7 @@ import Dashboard from './pages/Dashboard';
 import Disponibilidad from './pages/Disponibilidad';
 import Historial from './pages/Historial';
 import Configuracion from './pages/Configuracion';
+import ReservaDetalle from './pages/ReservaDetalle';
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -25,6 +26,7 @@ export default function App() {
             <Route path="/disponibilidad" element={<Disponibilidad />} />
             <Route path="/historial"      element={<Historial />} />
             <Route path="/configuracion"  element={<Configuracion />} />
+            <Route path="/reserva/:id"    element={<ReservaDetalle />} />
             <Route path="*"               element={<NotFound />} />
           </Routes>
         </Layout>
